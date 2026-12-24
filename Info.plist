@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.dji-mic-dictation.MicRelay</string>
+    <key>CFBundleExecutable</key><string>MicRelay</string>
+    <key>CFBundleName</key><string>MicRelay</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>LSUIElement</key><true/>
+    <key>LSMultipleInstancesProhibited</key><true/>
+    <key>NSHumanReadableCopyright</key><string>MicRelay · DJI Mic Dictation</string>
+    <key>NSInputMonitoringUsageDescription</key><string>识别单按 Fn 和 DJI 麦克风按钮，以控制听写和确认发送。</string>
+</dict>
+</plist>

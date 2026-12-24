@@ -1,139 +1,64 @@
-# DJI Mic Mini 语音听写
+# MicRelay
 
-这是一个以键盘工作流为核心的 macOS 听写/发送方案。`Fn` 是一等触发器；如果你有 DJI Mic Mini，也可以把它的硬件按钮作为可选触发器，映射到同一套流程。
+[English](README.md) · [MIT 许可证](LICENSE)
 
-适用于任何接受文字输入的 App：Claude Code、微信、飞书、Telegram、Slack、VS Code、备忘录等。如果发现不兼容的软件，欢迎[提 Issue](https://github.com/Johnixr/dji-mic-dictation/issues) 或提交 PR！
+适用于 macOS 13 及以上。本地构建采用临时签名，未做公证。应用包中只有一个 Swift 可执行文件。语音识别、录音与粘贴仍由 Spokenly 或 Typeless 负责。运行时无需安装 Karabiner、Python、Node 或命令行工具。
 
-[English](README.md)
+## 构建与安装
 
-## 用 CLI 安装
+请先安装支持 Swift 5.9 或以上版本的 Xcode 或命令行工具。
 
-直接运行安装器：
-
-```bash
-npx github:Johnixr/dji-mic-dictation install
+```sh
+git clone https://github.com/yiios/dji-mic-dictation.git
+cd dji-mic-dictation
+swift test
+./build.sh
+open .build
 ```
 
-安装器会自动检查是否接了 DJI Mic Mini：
+将生成的 `MicRelay.app` 拖到「应用程序」再打开。重新构建或移动应用后，系统可能要求重新授权。
 
-- 如果检测到了，就会在 keyboard workflow 之上自动启用可选的硬件触发器
-- 如果没检测到，就默认安装 keyboard workflow，并在交互式安装时询问你是否要顺手把可选 DJI 触发器也预配置好
+## 首次启用
 
-常用后续命令：
+1. 在 Spokenly 或 Typeless 中设置单按 Fn 开始和停止的设置，确认已开启听写历史。先用它完成一次普通听写。菜单会按本机可读的历史记录列出可用软件。
+2. 首次启动默认暂停。在菜单栏点麦克风图标，分别点「按键控制权限…」和「输入监控权限…」，在系统设置中允许 MicRelay。按键控制页在部分英文系统中显示为 System & App Protection Override，旧版叫 Accessibility。已授权给 Karabiner 的权限只属于原程序。根据系统提示退出并重开 MicRelay。
+3. 如果从旧版迁移，等当前听写结束，从 Karabiner-Elements 菜单选择退出。无需卸载或删除配置。仅关闭设置窗口可能仍会运行旧规则。若需要保留其他映射，可切到不含旧听写规则的配置，并让 Karabiner 忽略 DJI 接收器。
+4. 在 MicRelay 菜单里确认已选中你使用的语音软件，点击「启用 Fn 和 DJI」。重新打开菜单，连接接收器时应看到「DJI · 已接管」。如果显示接管失败，检查输入监控和设备占用，再点「重新连接」。没接设备时可只用 Fn。
 
-```bash
-npx github:Johnixr/dji-mic-dictation update
-npx github:Johnixr/dji-mic-dictation doctor
-npx github:Johnixr/dji-mic-dictation config
-npx github:Johnixr/dji-mic-dictation uninstall
-```
+## 先在空白文本中测试
 
-默认走 CLI。AI 助手如果要帮你配置，也应该调用这套 CLI，而不是自己重新拼安装步骤。
+打开文本编辑，新建空白文稿。第一次短按 Fn 启动，第二次停止。文字出现后，在三秒倒计时内第三次短按，预期只换一行。再用 DJI 按钮重复。确认后再到 Codex 使用，那里回车可能直接提交消息。
 
-## 三步上手
+| 操作 | 效果 |
+| --- | --- |
+| 转写中按一次 | 预确认，检测到结果后自动回车一次 |
+| 预确认后、结果到达前再按一次 | 取消预确认并结束本轮 |
+| 等待时按 Esc 或手动回车 | 取消 MicRelay 本轮操作，原按键继续传给前台 |
+| 文字出现后三秒不按 | 保留文字，结束本轮 |
+| 前台应用变更或目标进程重启 | 检测到变化时放弃回车 |
 
-### 第一步：装 Typeless（当前版本必需）
+Spokenly 最多等 6 秒，Typeless 最多等 30 秒。历史写入和界面粘贴有时间差，预确认依靠历史变化和短暂延迟。首次建议等文字可见后再按。发回车时检查前台应用和进程号，无法区分同一进程里的不同对话或输入框。请勿在本轮内切换对话。终端也走前台回车，不会单独寻址 tmux 窗格。
 
-[Typeless](https://www.typeless.com/?via=john-yin) 在 macOS 听写之上加了一层 LLM 智能编辑，自动去除口头禅、修正口误、整理格式，中英文混合也能搞定。
+默认前两次实体 Fn 直接传给语音软件，DJI 会模拟 Fn。若实体 Fn 可用而 DJI 无法启停，可在语音软件中把听写切换键改为 Control + Option + D，再在 MicRelay 中勾选「用 ⌃⌥D 触发听写」。两端需要一致。此设置按语音软件分别保存。
 
-免费版每周 4000 字，Pro 版 $12/月。
+## 旧版迁移与回退
 
-### 第二步：决定是否启用可选硬件触发器
+[旧版源码](https://github.com/yiios/dji-mic-dictation/tree/112ed8e42f0d282f9088f6c2c267e13ba026b7bd)保留在 Git 历史中。以下回退步骤适用于仍保留旧版的用户。
 
-你完全可以只用键盘工作流。如果你有 DJI Mic Mini，也可以把它启用成一个可选硬件触发器，映射到同一套 `Fn` 工作流。
+在没有录音时点「暂停并释放设备」，再打开 Karabiner-Elements 并恢复原配置。如果改过语音软件的快捷键，也切回 Fn。MicRelay 不写入 Karabiner 的配置。选择「退出 MicRelay」会退出程序，已启用时直接退出会记住偏好，下次打开时重新检查冲突和权限。
 
-[京东购买 DJI Mic Mini](https://u.jd.com/N61cCGv)
+## 设备与隐私
 
-10g 重量，夹领口上无感，400 米传输距离，主动降噪，单发射器约 195 元。
+只独占 DJI Mic Mini 接收器的消费控制接口（11427 / 16401，页 0x0C，用途 0x01），识别音量加按钮的按下沿（0xE9）。独占期间该接口的其他媒体键也可能受影响。独立键盘音量键不参与 DJI 匹配。外接键盘原先通过 Karabiner 映射出的 Fn 会随原映射停用，请使用真实 Fn。
 
-### 第三步：运行安装器
+MicRelay 在本机判断按键、前台应用和语音软件历史状态，不保存键入内容或转写副本，不读取剪贴板，不联网。调试时可运行应用包内的可执行文件并加 --diagnose。诊断只枚举设备、检查旧规则和权限、判断历史路径是否可读，不接管设备。终端进程权限可能与从访达打开的应用不同，以应用菜单勾选状态为准。
 
-```bash
-npx github:Johnixr/dji-mic-dictation install
-```
+## 开发与验证
 
-## 工作原理
+安装 `shfmt` 和 `shellcheck` 后运行 `scripts/validate.sh`，可检查脚本和 plist、运行 Release 测试、构建应用并验证签名、动态库与只读诊断。
 
-```
-Fn 第 1 下 → 开始听写 → 随便说多久
-Fn 第 2 下 → 结束听写 → 发送窗口打开（就绪浮层 + 文字上屏后提示音）
-Fn 第 3 下 → 发送 / Enter 到当前 App → AI 开始干活
+Spokenly 适配器读取本地 JSON 历史。Typeless 适配器需要 `typeless.db` 中的 `history` 表包含 `updated_at` 和 `status` 字段。若软件版本更改了历史格式，需要更新对应适配器。
 
-没按？ → 4 秒后自动重置，无副作用
-```
+## 添加语音软件
 
-如果在安装时启用了 DJI 触发器，那么 Mic Mini 按钮会镜像这套同样的流程。
-
-## 前置条件
-
-| 需求 | 说明 |
-|------|------|
-| macOS | 已在 macOS Sequoia 上验证 |
-| [Karabiner-Elements](https://karabiner-elements.pqrs.org/) | `brew install --cask karabiner-elements` |
-| DJI Mic Mini | 可选硬件触发器；vendor_id: 11427, product_id: 16401 |
-| macOS 听写 | 系统设置 → 键盘 → 听写 → 开启 |
-| [Typeless](https://www.typeless.com/?via=john-yin) | 当前版本必需，因为检测依赖 Typeless DB |
-
-## 仓库里有什么
-
-```
-dji-mic-dictation/
-├── cli/                           # CLI 安装 / update / doctor / config / uninstall
-├── README.md                      # 英文文档
-├── README_CN.md                   # 你正在看的中文文档
-├── CLAUDE.md                      # 给 AI 助手看的说明
-├── AGENTS.md                      # 给 Codex 的软链
-├── package.json                   # npm bin 入口
-├── scripts/
-│   └── dictation-enter.sh         # 主脚本
-└── karabiner/
-    └── dji-mic-mini.json          # Karabiner 规则模板
-```
-
-## 用的是其他外部触发器？
-
-查你设备的 vendor_id 和 product_id：
-
-```bash
-'/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli' --list-connected-devices
-```
-
-然后更新受管设备 ID，并用 `--trigger-mode keyboard+dji` 重新安装。
-
-## 问题排查
-
-先看调试日志：
-
-```bash
-cat /tmp/dji-dictation/debug.log
-```
-
-### 不工作时的排查清单
-
-| 现象 | 可能原因 | 解决方法 |
-|------|---------|---------|
-| 可选硬件按钮没反应 | Karabiner 看不到设备 | 系统设置 → 隐私与安全 → 输入监控，给 Karabiner 授权 |
-| 可选硬件按钮只调音量 | 安装时没有检测到设备，所以只配置了 keyboard workflow | 把 DJI 接收器插上后重新执行 `npx github:Johnixr/dji-mic-dictation install` |
-| 听写正常但没有提示音/浮层不出现 | 缺少辅助功能权限 | 系统设置 → 隐私与安全 → 辅助功能，给 `/usr/bin/osascript` 或终端 App 授权 |
-| 有提示音但浮层不出现 | 就绪浮层需要编译 Swift 二进制；执行 `npx github:Johnixr/dji-mic-dictation update` 刷新。部分 App 有非标准窗口（如 Electron 水印层），飞书已适配；其他 App 欢迎[提 Issue](https://github.com/Johnixr/dji-mic-dictation/issues) |
-| CLI 提示找不到 Typeless DB | Typeless 没安装或还没打开过 | 安装 Typeless，至少打开一次，再重新执行 `npx github:Johnixr/dji-mic-dictation install` 或 `npx github:Johnixr/dji-mic-dictation doctor` |
-| 浮层出现但 Enter 没发出去 | 终端 App 缺少辅助功能权限 | 系统设置 → 隐私与安全 → 辅助功能，给 iTerm2 / Terminal.app 授权 |
-| 发送逻辑不对或者还是旧脚本 | 已安装版本太旧 | 拉最新仓库后执行 `npx github:Johnixr/dji-mic-dictation update` |
-
-### 权限清单
-
-以下权限都需要在**系统设置 → 隐私与安全**中授予：
-
-1. **输入监控** → Karabiner-Elements、karabiner_grabber
-2. **辅助功能** → Karabiner-Elements、你的终端 App（iTerm2 / Terminal.app）
-3. **听写** → 系统设置 → 键盘 → 听写 → 开启
-
-## 许可
-
-MIT
-
-## 致谢
-
-由 [Johnixr](https://github.com/Johnixr) 和 [notdp](https://github.com/notdp) 共同创建。
-
-使用 [Claude Code](https://claude.ai/claude-code) 纯语音 Vibe Coding 构建。
+在 Sources/MicRelay 中实现 DictationAdapter，定义名称、可用性、触发键和超时。snapshot(for:) 在开始时记录历史基线，返回供后台轮询的闭包，只需要报告 waiting、ready 或 cancelled。把适配器加入 Relay.swift 的 Adapters.all，菜单和会话会自动使用它。测试中的 Third 展示了独立快捷键与异步预确认流程。会话、按键拦截和发送逻辑无需读取软件自己的历史格式。

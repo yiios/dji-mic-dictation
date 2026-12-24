@@ -1,77 +1,44 @@
 #!/bin/bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PYTHON_BIN="${PYTHON_BIN:-$(command -v python3 2>/dev/null || true)}"
-NPM_BIN="${NPM_BIN:-$(command -v npm 2>/dev/null || true)}"
-MODE="${1:-all}"
-
-if [ -z "$PYTHON_BIN" ]; then
-	echo "python3 not found" >&2
-	exit 1
-fi
-
-cd "$REPO_ROOT"
-
-ensure_npm() {
-	if [ ! -f package.json ]; then
-		return 0
-	fi
-	if [ -z "$NPM_BIN" ]; then
-		echo "npm not found" >&2
-		exit 1
-	fi
-	if [ ! -d node_modules ]; then
-		echo "node_modules not found. Install dependencies with: $NPM_BIN install" >&2
-		exit 1
-	fi
+lint() {
+	bash -n build.sh
+	bash -n scripts/validate.sh
+	shfmt -d build.sh scripts/validate.sh
+	shellcheck build.sh scripts/validate.sh
+	plutil -lint Info.plist
+	swift package dump-package >/dev/null
 }
 
-run_lint() {
-	bash -n scripts/dictation-enter.sh
-	shfmt -d scripts/*.sh
-	shellcheck scripts/*.sh
-	ensure_npm
-	if [ -f package.json ]; then
-		"$NPM_BIN" run lint --silent
-	fi
+test_app() {
+	swift test -c release
 }
 
-ensure_pytest() {
-	if ! "$PYTHON_BIN" -m pytest --version >/dev/null 2>&1; then
-		echo "pytest not found. Install dev dependencies with: $PYTHON_BIN -m pip install -r requirements-dev.txt" >&2
-		exit 1
-	fi
+smoke_test() {
+	./build.sh
+	local app=.build/MicRelay.app
+	codesign --verify --strict "$app"
+	local binary="$app/Contents/MacOS/MicRelay"
+	test -x "$binary"
+	test "$(find "$app/Contents/MacOS" -type f | wc -l)" -eq 1
+	otool -L "$binary" | awk 'NR > 1 && $1 !~ /^\/(System\/Library|usr\/lib)\// {print "Unexpected dependency", $1; failed=1} END {exit failed}'
+	local report
+	report=$("$binary" --diagnose)
+	printf '%s\n' "$report"
+	grep -q '^DJI=' <<<"$report"
+	grep -q '^spokenly history=' <<<"$report"
+	grep -q '^typeless history=' <<<"$report"
 }
 
-run_test() {
-	ensure_npm
-	if [ -f package.json ]; then
-		"$NPM_BIN" run test:node --silent
-	fi
-	ensure_pytest
-	"$PYTHON_BIN" -m pytest -q -m "not smoke"
-}
-
-run_smoke() {
-	ensure_pytest
-	"$PYTHON_BIN" -m pytest -q -m smoke
-}
-
-case "$MODE" in
-lint)
-	run_lint
-	;;
-test)
-	run_test
-	;;
-smoke)
-	run_smoke
-	;;
+case "${1:-all}" in
+lint) lint ;;
+test) test_app ;;
+smoke) smoke_test ;;
 all)
-	run_lint
-	run_test
-	run_smoke
+	lint
+	test_app
+	smoke_test
 	;;
 *)
 	echo "usage: scripts/validate.sh [lint|test|smoke|all]" >&2
