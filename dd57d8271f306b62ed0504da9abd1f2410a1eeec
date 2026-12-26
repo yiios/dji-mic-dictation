@@ -1,0 +1,109 @@
+README.md
+  cc1a3d00eed50cda 16,25,27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "dd57d8271f306b62ed0504da9abd1f2410a1eeec",
+  "prompts": {
+    "cc1a3d00eed50cda": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a7d1-4e0f-7941-868e-bafd452bdbcc",
+        "model": "ccs-openai/gpt-6.3-astra"
+      },
+      "human_author": "yanbing",
+      "messages": [],
+      "total_additions": 2279,
+      "total_deletions": 1962,
+      "accepted_lines": 5,
+      "overriden_lines": 5,
+      "per_file_stats": {
+        "native/build.sh": {
+          "additions": 10
+        },
+        "native/Sources/MicRelay/Typeless.swift": {
+          "additions": 47
+        },
+        "native/Sources/MicRelay/HUD.swift": {
+          "additions": 42
+        },
+        "scripts/dictation-enter.sh": {
+          "additions": 7,
+          "deletions": 1543
+        },
+        "native/Sources/MicRelay/Session.swift": {
+          "additions": 93
+        },
+        "scripts/dji_dictation/desktop.py": {
+          "additions": 185,
+          "deletions": 2
+        },
+        "native/Sources/MicRelay/Spokenly.swift": {
+          "additions": 71,
+          "deletions": 2
+        },
+        "native/.gitignore": {
+          "additions": 2
+        },
+        "tests/test_dictation_enter.py": {
+          "additions": 172,
+          "deletions": 252
+        },
+        "README.md": {
+          "additions": 20,
+          "deletions": 9,
+          "accepted_lines": 5,
+          "overriden_lines": 1
+        },
+        "native/Tests/MicRelayTests/AdapterTests.swift": {
+          "additions": 91
+        },
+        "native/Sources/MicRelay/App.swift": {
+          "additions": 209,
+          "deletions": 5
+        },
+        "scripts/dji_dictation/send-window-hud.swift": {
+          "additions": 414,
+          "deletions": 106
+        },
+        "native/README.md": {
+          "additions": 52
+        },
+        "scripts/dji_dictation/transcripts.py": {
+          "additions": 93
+        },
+        "scripts/validate.sh": {
+          "additions": 6,
+          "deletions": 2,
+          "overriden_lines": 4
+        },
+        "native/Sources/MicRelay/Inputs.swift": {
+          "additions": 186,
+          "deletions": 10
+        },
+        "scripts/dji_dictation/main.py": {
+          "additions": 242,
+          "deletions": 21
+        },
+        "README_CN.md": {
+          "additions": 20,
+          "deletions": 9
+        },
+        "native/Tests/MicRelayTests/RelayTests.swift": {
+          "additions": 175
+        },
+        "native/Package.swift": {
+          "additions": 8
+        },
+        "native/Info.plist": {
+          "additions": 17
+        },
+        "native/Sources/MicRelay/Relay.swift": {
+          "additions": 117,
+          "deletions": 1
+        }
+      }
+    }
+  }
+}
