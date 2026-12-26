@@ -21,7 +21,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
+    # macos-15-intel avoids the global macOS arm64 runner queue crunch while still
+    # cross-compiling Universal (arm64 + x86_64) macOS binaries.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

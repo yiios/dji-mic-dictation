@@ -5,36 +5,36 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  lint:
-    runs-on: macos-latest
+  build-and-package:
+    # macos-15-intel avoids the global macOS arm64 runner queue crunch while still
+    # cross-compiling Universal (arm64 + x86_64) macOS binaries.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - run: brew install shellcheck shfmt
-      - run: scripts/validate.sh lint
 
-  test:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: scripts/validate.sh test
+      - name: Install lint tools
+        run: brew install shellcheck shfmt
 
-  smoke-test:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: scripts/validate.sh smoke
+      - name: Lint scripts, Cask, plist, and manifest
+        run: scripts/validate.sh lint
 
-  package:
-    needs: [lint, test, smoke-test]
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
+      - name: Run release unit tests
+        run: scripts/validate.sh test
+
+      - name: Build app and run smoke checks
+        run: scripts/validate.sh smoke
+
       - name: Build universal DMG and ZIP packages
         run: scripts/package.sh --output dist --universal
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:

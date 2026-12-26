@@ -8,7 +8,7 @@ This repository builds a macOS menu bar app with Swift Package Manager. Keep the
 - Keep brand/runtime assets in `Resources/` (`AppIcon.icns`, `MenuBar/*.pdf` + `.svg`) and localized documentation visuals in `assets/` (`banner-zh.png`, `workflow-zh.png`, `social-preview-zh.png`, `banner-en.png`, `workflow-en.png`, `social-preview-en.png`). Default `README.md` is Simplified Chinese; `README_EN.md` is English.
 - Use temporary fixtures and injected effects in tests. Do not commit local transcripts, settings, signing identities, `dist/` packages, or app bundles.
 
-Run `scripts/validate.sh` on macOS before handing off code changes. Install `shellcheck` and `shfmt` for the lint step. Keep the CI jobs in `.github/workflows/ci.yml` (`lint`, `test`, `smoke-test`, `package`) and release automation in `.github/workflows/release.yml`.
+Run `scripts/validate.sh` on macOS before handing off code changes. Install `shellcheck` and `shfmt` for the lint step. Keep the CI stages in `.github/workflows/ci.yml` (`lint`, `test`, `smoke`, `package` in a single macOS runner job) and release automation in `.github/workflows/release.yml`.
 
 1. `scripts/validate.sh lint` checks shell scripts (`build.sh`, `scripts/validate.sh`, `scripts/package.sh`, `scripts/install.sh`), `Casks/micrelay.rb`, the app plist, and the package manifest.
 2. `scripts/validate.sh test` runs the Swift tests in release mode.
