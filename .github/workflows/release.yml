@@ -1,0 +1,141 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (defaults to Info.plist version)"
+        required: false
+        type: string
+      publish_release:
+        description: "Create a GitHub Release when triggered manually (requires a matching tag)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lint tools
+        run: brew install shellcheck shfmt
+
+      - name: Run full validation suite
+        run: scripts/validate.sh all
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            tag="${GITHUB_REF_NAME}"
+            version="${tag#v}"
+          else
+            version="${{ inputs.version }}"
+            if [[ -z "$version" ]]; then
+              version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)"
+            fi
+            version="${version#v}"
+            tag="v${version}"
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Import signing certificate (optional)
+        if: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          CERT_PATH="$RUNNER_TEMP/certificate.p12"
+          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+      - name: Configure Apple notarization profile (optional)
+        id: notary
+        if: ${{ secrets.APPLE_NOTARY_KEY_P8 != '' && secrets.APPLE_NOTARY_KEY_ID != '' && secrets.APPLE_NOTARY_ISSUER_ID != '' }}
+        env:
+          APPLE_NOTARY_KEY_P8: ${{ secrets.APPLE_NOTARY_KEY_P8 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          echo "$APPLE_NOTARY_KEY_P8" | base64 --decode > "$KEY_PATH"
+          xcrun notarytool store-credentials "micrelay-notary" \
+            --key "$KEY_PATH" \
+            --key-id "$APPLE_NOTARY_KEY_ID" \
+            --issuer "$APPLE_NOTARY_ISSUER_ID"
+          echo "profile=micrelay-notary" >> "$GITHUB_OUTPUT"
+
+      - name: Package universal macOS DMG and ZIP
+        env:
+          CODESIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY || '-' }}
+          APPLE_NOTARY_KEYCHAIN_PROFILE: ${{ steps.notary.outputs.profile || '' }}
+        run: |
+          scripts/package.sh \
+            --version "${{ steps.meta.outputs.version }}" \
+            --build-number "${{ github.run_number }}" \
+            --output dist \
+            --universal
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicRelay-${{ steps.meta.outputs.version }}-macos-universal
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: ${{ github.ref_type == 'tag' || inputs.publish_release == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.meta.outputs.tag }}"
+          version="${{ steps.meta.outputs.version }}"
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes_file" <<EOF
+          ### Quick Install (Recommended — Zero Gatekeeper Popups)
+
+          **One-line installer** (verifies SHA-256, clears quarantine, installs to \`/Applications\`):
+          \`\`\`sh
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/scripts/install.sh | bash -s -- --version ${tag}
+          \`\`\`
+
+          **Homebrew Cask**:
+          \`\`\`sh
+          brew tap yiios/micrelay https://github.com/${{ github.repository }}
+          brew install --cask micrelay
+          \`\`\`
+
+          ### Manual DMG Install
+          Download \`MicRelay-${version}-macos-universal.dmg\`, drag \`MicRelay.app\` into **Applications**, and if macOS Gatekeeper warns on first launch (community ad-hoc signed build), run:
+          \`\`\`sh
+          xattr -dr com.apple.quarantine /Applications/MicRelay.app && open /Applications/MicRelay.app
+          \`\`\`
+          EOF
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/*.dmg dist/*.zip dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$tag" \
+              dist/*.dmg dist/*.zip dist/SHA256SUMS.txt \
+              --title "MicRelay ${tag}" \
+              --notes-file "$notes_file" \
+              --generate-notes
+          fi

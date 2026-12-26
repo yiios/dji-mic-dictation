@@ -27,3 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: scripts/validate.sh smoke
+
+  package:
+    needs: [lint, test, smoke-test]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal DMG and ZIP packages
+        run: scripts/package.sh --output dist --universal
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MicRelay-macos-universal
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          retention-days: 14

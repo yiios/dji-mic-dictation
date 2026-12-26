@@ -90,15 +90,35 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func updateIcon() {
-        let name: String
-        switch relay.session.phase {
-        case .idle: name = inputs.running ? "mic" : "mic.slash"
-        case .recording: name = "mic.fill"
-        case .waiting(let queued): name = queued ? "clock.badge.checkmark" : "ellipsis.circle"
-        case .ready: name = "return"
+    private func menuBarImage(asset: String, fallbackSymbol: String) -> NSImage? {
+        if let url = Bundle.main.url(forResource: asset, withExtension: "pdf", subdirectory: "MenuBar"),
+           let image = NSImage(contentsOf: url) {
+            image.isTemplate = true
+            image.size = NSSize(width: 18, height: 18)
+            image.accessibilityDescription = "MicRelay"
+            return image
         }
-        icon.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "MicRelay")
+        return NSImage(systemSymbolName: fallbackSymbol, accessibilityDescription: "MicRelay")
+    }
+
+    private func updateIcon() {
+        let asset: String
+        let fallback: String
+        switch relay.session.phase {
+        case .idle:
+            asset = inputs.running ? "micrelay-idle" : "micrelay-paused"
+            fallback = inputs.running ? "mic" : "mic.slash"
+        case .recording:
+            asset = "micrelay-recording"
+            fallback = "mic.fill"
+        case .waiting(let queued):
+            asset = queued ? "micrelay-queued" : "micrelay-waiting"
+            fallback = queued ? "clock.badge.checkmark" : "ellipsis.circle"
+        case .ready:
+            asset = "micrelay-ready"
+            fallback = "return"
+        }
+        icon.button?.image = menuBarImage(asset: asset, fallbackSymbol: fallback)
         icon.button?.toolTip = "MicRelay · " + relay.adapter.name
     }
 
