@@ -1,6 +1,6 @@
 cask "micrelay" do
-  version "0.1.0"
-  sha256 :no_check
+  version "0.2.0"
+  sha256 "1eeeef571d8c9135f1b20651283c0b5b48621ac6b723336a940d00e387aab0f1"
 
   url "https://github.com/yiios/dji-mic-dictation/releases/download/v#{version}/MicRelay-#{version}-macos-universal.zip"
   name "MicRelay"
@@ -30,8 +30,9 @@ cask "micrelay" do
     MicRelay is ad-hoc signed (not Apple notarized). Quarantine attributes have
     been cleared automatically so it opens without Gatekeeper warnings.
 
-    On first launch, open MicRelay from the menu bar and grant:
-      1. Accessibility (按键控制权限)
-      2. Input Monitoring (输入监控权限)
+    Open the permission guide (权限设置…) to review Input Monitoring
+    and keyboard control. Global control lets MicRelay control your Mac
+    and access other apps’ data. Updates may require granting access again.
+    Choose 登录时启动 in the menu bar to launch MicRelay at login.
   EOS
 end
