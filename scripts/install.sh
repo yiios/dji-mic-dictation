@@ -14,8 +14,8 @@ Install or upgrade MicRelay on macOS without Gatekeeper quarantine friction.
 
 Usage:
   curl -fsSL https://raw.githubusercontent.com/yiios/dji-mic-dictation/main/scripts/install.sh | bash
-  bash scripts/install.sh [--version v0.1.0] [--dir /Applications] [--no-open]
-  bash scripts/install.sh --local-zip dist/MicRelay-0.1.0-macos-universal.zip [--checksums dist/SHA256SUMS.txt]
+  bash scripts/install.sh [--version v0.2.0] [--dir /Applications] [--no-open]
+  bash scripts/install.sh --local-zip dist/MicRelay-0.2.0-macos-universal.zip [--checksums dist/SHA256SUMS.txt]
 EOF
 }
 

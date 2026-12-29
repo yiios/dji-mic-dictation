@@ -28,6 +28,7 @@ while [[ $# -gt 0 ]]; do
 	-h | --help)
 		echo "usage: ./build.sh [output_dir] [--output dir] [--universal] [--version ver] [--build-number num]"
 		echo "env:   CODESIGN_IDENTITY='-' (ad-hoc, default), 'Apple Development: ...', or 'Developer ID Application: ...'"
+		echo "local: git config --local micrelay.developmentIdentity <40-hex certificate fingerprint>"
 		exit 0
 		;;
 	-*)
@@ -40,6 +41,25 @@ while [[ $# -gt 0 ]]; do
 		;;
 	esac
 done
+
+sign_identity="${CODESIGN_IDENTITY:--}"
+# A local pin takes precedence over inherited signing settings. Never guess by name.
+if [[ -e .git ]]; then
+	if pin=$(git config --local --get micrelay.developmentIdentity); then
+		if [[ ! "$pin" =~ ^[[:xdigit:]]{40}$ ]]; then
+			echo "Invalid micrelay.developmentIdentity. Expected a full certificate fingerprint." >&2
+			exit 1
+		fi
+		if [[ -n "${CODESIGN_IDENTITY:-}" && "$sign_identity" != "$pin" ]]; then
+			echo "CODESIGN_IDENTITY conflicts with the local MicRelay signing identity." >&2
+			exit 1
+		fi
+		sign_identity="$pin"
+	elif [[ $? -ne 1 ]]; then
+		echo "Could not read local MicRelay signing settings." >&2
+		exit 1
+	fi
+fi
 
 build_args=(-c release)
 if [[ "$universal" -eq 1 ]]; then
@@ -68,7 +88,6 @@ for icon in Resources/MenuBar/*.pdf; do
 	install -m 644 "$icon" "$app/Contents/Resources/MenuBar/$(basename "$icon")"
 done
 
-sign_identity="${CODESIGN_IDENTITY:--}"
 if [[ "$sign_identity" == "-" ]]; then
 	codesign --force --sign - "$app"
 elif [[ "$sign_identity" == "Developer ID Application"* ]]; then

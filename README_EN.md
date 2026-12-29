@@ -110,10 +110,17 @@ swift test
 open .build
 ```
 
-> **Tip for local rebuilds (keep macOS permissions across builds):** Sign with a fixed personal `Apple Development` or self-signed certificate so Accessibility & Input Monitoring stay intact when rebuilding:
-> ```sh
-> CODESIGN_IDENTITY="Your Certificate Name" ./build.sh
-> ```
+**Local development signing**. To pin a personal development certificate, first confirm the personal team in Xcode. Choose its 40-digit certificate fingerprint from the command output below. Certificates with similar names may belong to different teams.
+
+```sh
+security find-identity -v -p codesigning
+git config --local micrelay.developmentIdentity "<full personal certificate fingerprint>"
+./build.sh
+```
+
+The pin stays in this checkout's local Git configuration and applies to builds and packages. A conflicting `CODESIGN_IDENTITY` stops the build. Run `git config --local --unset micrelay.developmentIdentity` to remove the pin. Without a pin, builds use the environment setting or default to ad-hoc signing.
+
+Switching from ad-hoc signing to a personal identity may require granting permissions again. Keeping the signing identity and bundle identifier stable helps preserve permissions on subsequent updates. Keep development builds local because the signature includes developer certificate details.
 
 To produce distributable Universal `.dmg`, `.zip`, and `SHA256SUMS.txt` packages locally:
 
@@ -126,10 +133,11 @@ scripts/package.sh --output dist --universal
 ## First-Time Setup
 
 1. **Prepare your speech app**: In **Spokenly** or **Typeless**, set a single `Fn` press to toggle dictation, enable dictation history, and complete one dictation so MicRelay detects its local history store.
-2. **Grant macOS permissions**: Launch `MicRelay.app` from `/Applications`. It starts paused on first run. Click the MicRelay menu bar icon and open both **按键控制权限…** (*Accessibility*) and **输入监控权限…** (*Input Monitoring*) to allow MicRelay. Reopen MicRelay if macOS prompts you.
-   > Note: Rebuilding or moving `MicRelay.app` can invalidate ad-hoc permissions; re-toggle MicRelay in System Settings if needed.
+2. **Grant macOS permissions**. Launch MicRelay from Applications. The permission guide opens on first launch if access is missing. Reopen it from **权限设置…** in the menu. Grant Input Monitoring and keyboard control. On macOS 27, check Privacy & Security → System & App Protection Override. Global control allows access to other apps and their data.
+   > The guide rechecks while open and retries a pending enable request once both grants take effect. For first-time setup, click **启用 Fn 和 DJI**. If access still fails after a requested relaunch, remove the stale entry in the affected list and use + to add the exact copy shown by **在访达中显示应用**.
 3. **Migrating from legacy Karabiner version**: Quit **Karabiner-Elements** (or disable its old `dictation-enter.sh` rule and ignore the DJI receiver). MicRelay detects active legacy rules automatically and never modifies your Karabiner config.
 4. **Enable & test in a blank document**: Select your speech app in the menu and click **启用 Fn 和 DJI**. When DJI Mic Mini is connected, the menu shows **`DJI · 已接管`**. Try the 3-press flow in an empty TextEdit window before using it in chat/CLI apps where Return submits immediately.
+5. To open MicRelay when you sign in, check **登录时启动** (*Launch at Login*) in the menu bar. If macOS requests approval, allow MicRelay in System Settings → General → Login Items. Unchecking the item keeps the current session running. Pausing Fn and DJI leaves your login preference unchanged.
 
 ---
 

@@ -126,8 +126,13 @@ MicRelay · 安装与首次打开说明 / First Launch Guide
      Try opening MicRelay once, then open System Settings -> Privacy & Security
      and click "Open Anyway".
 
-3. 打开后点击菜单栏麦克风图标，授予「按键控制权限」与「输入监控权限」即可使用。
-   After launch, grant Accessibility and Input Monitoring from the menu bar icon.
+3. 打开 MicRelay，在「权限设置」中按提示允许「输入监控」和「按键控制」，然后点击「启用 Fn 和 DJI」。
+   全局按键控制允许 MicRelay 控制整台 Mac 并访问其他应用数据。升级后系统可能要求重新授权。
+   In MicRelay’s permission guide, allow Input Monitoring and keyboard control, then click “启用 Fn 和 DJI”.
+   Global control allows MicRelay to control your Mac and access other apps’ data. You may need to grant access again after an update.
+
+4. 如需登录时自动打开 MicRelay，请在菜单栏勾选「登录时启动」。
+   To start MicRelay when you sign in, check “登录时启动” in the menu bar.
 EOF
 
 hdiutil create \

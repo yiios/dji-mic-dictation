@@ -110,10 +110,17 @@ swift test
 open .build
 ```
 
-> **本地开发者小技巧（重编译不丢权限）：** 指定固定个人 `Apple Development` 或自签名证书构建，覆盖安装时系统将保留辅助功能与输入监控权限：
-> ```sh
-> CODESIGN_IDENTITY="你的证书名称" ./build.sh
-> ```
+**本地开发签名**。如需固定个人开发证书，先在 Xcode 中确认个人团队，再从下列命令的输出中选择对应证书的 40 位指纹。同名证书可能属于不同团队。
+
+```sh
+security find-identity -v -p codesigning
+git config --local micrelay.developmentIdentity "<个人开发证书的完整指纹>"
+./build.sh
+```
+
+配置只保存在当前仓库的本地 Git 配置中，构建和打包都会使用它。若环境变量 `CODESIGN_IDENTITY` 与固定值冲突，构建会停止。用 `git config --local --unset micrelay.developmentIdentity` 可取消固定。未配置时沿用环境变量，默认使用临时签名。
+
+从临时签名切换到个人签名时，macOS 可能要求重新授权一次。后续保持相同的签名身份与应用标识可减少重复授权。个人开发构建仅供本机测试，应用签名中包含开发者证书信息。
 
 如需在本地打包可分发的 Universal（`arm64` + `x86_64`）`.dmg`、`.zip` 及 `SHA256SUMS.txt`：
 
@@ -126,10 +133,11 @@ scripts/package.sh --output dist --universal
 ## 首次启用
 
 1. **配置语音软件**：在 **Spokenly** 或 **Typeless** 中将「单按 Fn」设为开始/停止听写，确认已开启听写历史，并先手动完成一次普通听写，让 MicRelay 识别到本机历史记录。
-2. **完成两项系统授权**：将 `MicRelay.app` 放入「应用程序」后打开（首次启动默认处于暂停状态）。点击菜单栏图标，依次通过 **按键控制权限…**（辅助功能 / Accessibility）和 **输入监控权限…**（Input Monitoring）在系统设置中勾选允许 MicRelay，按提示重开应用。
-   > 提示：已授予 Karabiner 的权限只归原程序所有；重新编译或移动应用位置后，系统可能要求重新勾选权限。
+2. **完成两项系统授权**。从「应用程序」启动 MicRelay。首次缺少权限时会显示「权限设置」，也可从菜单栏打开。分别允许「输入监控」和「按键控制」。macOS 27 上请在「隐私与安全 → System & App Protection Override」核实 MicRelay 的全局控制权限。此权限能控制其他应用并访问其中的数据。
+   > 窗口打开时会自动复查。若你已请求启用，授权就绪后会尝试自动启动监听。首次设置请点击「启用 Fn 和 DJI」。按系统要求退出并重开后若仍未生效，可在对应列表中移除旧条目，再用「+」添加「在访达中显示应用」指向的版本。
 3. **从旧版 Karabiner 迁移**：如之前使用过旧版脚本，请从菜单栏退出 **Karabiner-Elements**（或切到不含 `dictation-enter.sh` 规则的配置并让其忽略 DJI 接收器）。MicRelay 会自动检测旧规则冲突，且绝不改动你的 Karabiner 配置。
 4. **先在空白文本中测试**：在菜单选中你的语音软件，点击 **启用 Fn 和 DJI**。连接接收器时菜单应显示 **`DJI · 已接管`**（未接设备时可直接单用 Fn）。建议先在「文本编辑」空白文档中测试完整三按流程，确认符合预期后再用于 Codex、聊天软件等回车即提交的场景。
+5. **登录时启动**（可选） 在 MicRelay 菜单中勾选 **登录时启动**，下次登录 Mac 后会自动打开 MicRelay。若系统要求批准，请在「系统设置 → 通用 → 登录项与扩展」中允许它。取消勾选不会退出当前应用，暂停 Fn 和 DJI 监听也会保留登录项。
 
 ---
 

@@ -1,5 +1,6 @@
 import AppKit
 import IOKit.hid
+import ServiceManagement
 
 enum Checks {
     static var legacyActive: Bool {
@@ -30,6 +31,7 @@ enum Checks {
         IOHIDManagerSetDeviceMatching(hid, Inputs.matching as CFDictionary)
         let count = IOHIDManagerCopyDevices(hid).map { CFSetGetCount($0) } ?? 0
         print("DJI=\(count) legacy=\(legacyActive) post=\(Keys.permission) listen=\(CGPreflightListenEventAccess())")
+        print("launchAtLogin=\(SMAppService.mainApp.status == .enabled)")
         for adapter in Adapters.all { print("\(adapter.id) history=\(adapter.available)") }
     }
 }
@@ -48,9 +50,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private let defaults = UserDefaults.standard
+    private let loginItem = LoginItem(service: SMAppService.mainApp)
     private let icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let inputs = Inputs()
     private let hud = HUD()
+    private var guide: PermissionGuide?
     private var relay = Relay(Adapters.select(UserDefaults.standard.string(forKey: "adapter")))
     private var status = "尚未启用"
     private var shortcutKey: String { "shortcut." + relay.adapter.id }
@@ -71,7 +75,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         center.addObserver(self, selector: #selector(reset), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(appOpened), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
         if defaults.bool(forKey: "enabled") { enable() }
-        else {
+        else if defaults.object(forKey: "enabled") == nil && PermissionStatus.current().missing != nil {
+            updateIcon()
+            showGuide(resume: false)
+        } else {
             updateIcon()
             DispatchQueue.main.async { self.icon.button?.performClick(nil) }
         }
@@ -135,9 +142,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func enable() {
         if Checks.legacyActive { status = "请先退出 Karabiner-Elements" }
         else if !relay.adapter.available { status = "请先在语音软件中完成一次听写" }
-        else if !Keys.permission || !CGPreflightListenEventAccess() { status = "请先完成下方两项授权" }
-        else if !inputs.start() { status = "监听失败，请授权后重新打开" }
+        else if PermissionStatus.current().missing != nil {
+            // menuNeedsUpdate reads live access, even if the user closed the guide.
+            status = "等待启用"
+            updateIcon()
+            showGuide(resume: true)
+            return
+        } else if !inputs.start() { status = "监听失败，请授权后重新打开" }
         else {
+            guide?.dismiss()
             defaults.set(true, forKey: "enabled")
             status = "已启用 · 等待按键"
         }
@@ -146,6 +159,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func pause() {
+        guide?.dismiss()
         inputs.stop()
         relay.reset()
         defaults.set(false, forKey: "enabled")
@@ -168,17 +182,41 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         configure()
     }
 
-    @objc private func permission(_ item: NSMenuItem) {
-        guard let pane = item.representedObject as? String else { return }
+    @objc private func toggleLoginItem() {
+        do {
+            try loginItem.toggle(openSettings: SMAppService.openSystemSettingsLoginItems)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "无法更改登录时启动设置"
+            alert.informativeText = error.localizedDescription
+            alert.addButton(withTitle: "打开登录项设置")
+            alert.addButton(withTitle: "取消")
+            if alert.runModal() == .alertFirstButtonReturn {
+                SMAppService.openSystemSettingsLoginItems()
+            }
+        }
+    }
+
+    @objc private func openGuide() { showGuide(resume: false) }
+
+    private func showGuide(resume: Bool) {
+        if guide == nil {
+            guide = PermissionGuide(onEnable: { [weak self] in self?.enable() },
+                                    request: { [weak self] in self?.requestPermission($0) },
+                                    running: { [weak self] in self?.inputs.running == true })
+        }
+        guide?.show(resume: resume)
+    }
+
+    private func requestPermission(_ pane: String) {
         if pane == "Accessibility" && !Keys.permission {
             let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
             _ = AXIsProcessTrustedWithOptions(opts as CFDictionary)
         } else if pane == "ListenEvent" && !CGPreflightListenEventAccess() {
             _ = CGRequestListenEventAccess()
         }
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_" + pane) {
-            NSWorkspace.shared.open(url)
-        }
+        let url = "x-apple.systempreferences:com.apple.preference.security?Privacy_" + pane
+        if let settings = URL(string: url) { NSWorkspace.shared.open(settings) }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -194,7 +232,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = checked ? .on : .off
         }
         let conflict = Checks.legacyActive
-        add("MicRelay  ·  " + (conflict ? "请先退出 Karabiner-Elements" : status))
+        let permissions = PermissionStatus.current()
+        let summary = permissions.missing ?? status
+        add("MicRelay  ·  " + (conflict ? "请先退出 Karabiner-Elements" : summary))
         if inputs.running {
             add("DJI  ·  " + inputs.djiStatus)
             add("暂停并释放设备", #selector(pause))
@@ -213,8 +253,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("显示倒计时", #selector(option(_:)), "hud", checked: defaults.bool(forKey: "hud"), enabled: idle)
         add("确认提示音", #selector(option(_:)), "sound", checked: defaults.bool(forKey: "sound"), enabled: idle)
         menu.addItem(.separator())
-        add("按键控制权限…", #selector(permission(_:)), "Accessibility", checked: Keys.permission)
-        add("输入监控权限…", #selector(permission(_:)), "ListenEvent", checked: CGPreflightListenEventAccess())
+        add(loginItem.title, #selector(toggleLoginItem), checked: loginItem.enabled, enabled: idle)
+        add("权限设置…", #selector(openGuide), checked: permissions.missing == nil, enabled: idle)
         menu.addItem(.separator())
         add("退出 MicRelay", #selector(quit))
     }
