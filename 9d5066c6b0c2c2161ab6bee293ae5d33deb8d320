@@ -1,0 +1,99 @@
+Sources/MicRelay/PermissionGuide.swift
+  52fc7eb036b66cf7 1-174
+Tests/MicRelayTests/PermissionTests.swift
+  52fc7eb036b66cf7 1-35
+Sources/MicRelay/LoginItem.swift
+  52fc7eb036b66cf7 1-40
+README.md
+  52fc7eb036b66cf7 113-123,136-137,140
+README_EN.md
+  52fc7eb036b66cf7 113-123,136-137,140
+Info.plist
+  52fc7eb036b66cf7 10-11
+Tests/MicRelayTests/LoginItemTests.swift
+  52fc7eb036b66cf7 1-77
+scripts/install.sh
+  52fc7eb036b66cf7 17-18
+Sources/MicRelay/App.swift
+  52fc7eb036b66cf7 3,34,53,57,78-81,145-151,153,162,185-211,218-219,235-237,256-257
+scripts/package.sh
+  52fc7eb036b66cf7 129-135
+build.sh
+  52fc7eb036b66cf7 31,45-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "9d5066c6b0c2c2161ab6bee293ae5d33deb8d320",
+  "prompts": {
+    "52fc7eb036b66cf7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bfb5-392b-7be0-abb7-5ec5b1db9f5e",
+        "model": "ccs-openai/gpt-6.3-astra"
+      },
+      "human_author": "yanbing",
+      "messages": [],
+      "total_additions": 465,
+      "total_deletions": 59,
+      "accepted_lines": 436,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "README_EN.md": {
+          "additions": 14,
+          "deletions": 6,
+          "accepted_lines": 14
+        },
+        "Sources/MicRelay/PermissionGuide.swift": {
+          "additions": 188,
+          "deletions": 14,
+          "accepted_lines": 174
+        },
+        "Tests/MicRelayTests/PermissionTests.swift": {
+          "additions": 35,
+          "accepted_lines": 35
+        },
+        "scripts/package.sh": {
+          "additions": 7,
+          "deletions": 2,
+          "accepted_lines": 7
+        },
+        "build.sh": {
+          "additions": 20,
+          "deletions": 1,
+          "accepted_lines": 20
+        },
+        "README.md": {
+          "additions": 14,
+          "deletions": 6,
+          "accepted_lines": 14
+        },
+        "Sources/MicRelay/App.swift": {
+          "additions": 55,
+          "deletions": 15,
+          "accepted_lines": 51
+        },
+        "Tests/MicRelayTests/LoginItemTests.swift": {
+          "additions": 86,
+          "deletions": 9,
+          "accepted_lines": 77
+        },
+        "Info.plist": {
+          "additions": 2,
+          "deletions": 2,
+          "accepted_lines": 2
+        },
+        "scripts/install.sh": {
+          "additions": 2,
+          "deletions": 2,
+          "accepted_lines": 2
+        },
+        "Sources/MicRelay/LoginItem.swift": {
+          "additions": 42,
+          "deletions": 2,
+          "accepted_lines": 40
+        }
+      }
+    }
+  }
+}
