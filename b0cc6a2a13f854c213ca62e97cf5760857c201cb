@@ -1,0 +1,30 @@
+Casks/micrelay.rb
+  52fc7eb036b66cf7 2-3,33-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.2.8-ntes.10",
+  "base_commit_sha": "b0cc6a2a13f854c213ca62e97cf5760857c201cb",
+  "prompts": {
+    "52fc7eb036b66cf7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2bfb5-392b-7be0-abb7-5ec5b1db9f5e",
+        "model": "ccs-openai/gpt-6.3-astra"
+      },
+      "human_author": "yanbing",
+      "messages": [],
+      "total_additions": 6,
+      "total_deletions": 5,
+      "accepted_lines": 6,
+      "overriden_lines": 0,
+      "per_file_stats": {
+        "Casks/micrelay.rb": {
+          "additions": 6,
+          "deletions": 5,
+          "accepted_lines": 6
+        }
+      }
+    }
+  }
+}
